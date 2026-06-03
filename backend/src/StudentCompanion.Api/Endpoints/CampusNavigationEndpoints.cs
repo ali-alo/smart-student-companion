@@ -47,6 +47,23 @@ public static class CampusNavigationEndpoints
             .WithDescription(
                 "Estimates the walking time between two room codes (e.g. from=MF410&to=AR152), split into vertical (floors) and horizontal (corridor/campus) minutes, and classified as same-room, same-building, same-campus or cross-campus. Returns 400 when either code cannot be parsed.");
 
+        app.MapPost("/navigation/nearest", (NearestRequest request) =>
+            {
+                if (!GeoLocator.IsValid(request.Lat, request.Lng))
+                {
+                    return Results.BadRequest(
+                        "lat must be in [-90, 90] and lng in [-180, 180].");
+                }
+
+                return Results.Ok(GeoLocator.FindNearest(request.Lat, request.Lng));
+            })
+            .Produces<NearestResult>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .WithName("GetNearestCampus")
+            .WithSummary("Nearest campus from GPS")
+            .WithDescription(
+                "Given a GPS position { lat, lng }, returns the nearest campus and its distance in metres (Haversine great-circle). Once per-building coordinates are filled in CampusData.BuildingCoordinates, the nearest building and its distance are returned too (otherwise null). Returns 400 for out-of-range coordinates.");
+
         return app;
     }
 }

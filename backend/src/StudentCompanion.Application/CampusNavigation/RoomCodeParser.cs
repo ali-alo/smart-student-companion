@@ -52,6 +52,12 @@ public static partial class RoomCodeParser
             return Unrecognized(raw, $"Unknown campus prefix '{prefix}'");
         }
 
+        if (building is not null && !IsKnownBuilding(campus.Name, building))
+        {
+            return Unrecognized(raw,
+                $"Unknown building '{building}' on {campus.Name}");
+        }
+
         var floor = digits[0] - '0';
         var roomNumber = int.Parse(digits[1..]);
         var note = suffix is null ? null : $"Room suffix '{suffix}' present";
@@ -89,6 +95,20 @@ public static partial class RoomCodeParser
         }
 
         return (null, null);
+    }
+
+    /// <summary>
+    ///     Rejects well-formed codes that reference a building which does not
+    ///     exist on the campus (e.g. MZ410). Campuses without a whitelist entry
+    ///     in <see cref="CampusData.KnownBuildingsByCampus" /> impose no
+    ///     restriction (Arsenal / Anciennes Facultés carry no per-room building
+    ///     letter).
+    /// </summary>
+    private static bool IsKnownBuilding(string campus, string building)
+    {
+        return !CampusData.KnownBuildingsByCampus.TryGetValue(
+                   campus, out var buildings)
+               || buildings.Contains(building);
     }
 
     private static RoomLocation ParseAmphi(string raw, string normalized)

@@ -12,10 +12,10 @@ public static class CampusData
 
     public static readonly IReadOnlyList<Campus> Campuses =
     [
-        new(Arsenal, "AR", 43.5970, 1.4438),
-        new(AnciennesFacultes, "AF", 43.5980, 1.4430),
-        new(Manufacture, "M", 43.6030, 1.4296),
-        new(Tse, "TSE", 43.6005, 1.4350)
+        new(Arsenal, "AR", 43.60672368097083, 1.4369848005507293),
+        new(AnciennesFacultes, "AF", 43.6067507, 1.4383935),
+        new(Manufacture, "M", 43.6055235, 1.4311716),
+        new(Tse, "TSE", 43.60475547966615, 1.4349956553204677)
     ];
 
     /// <summary>Walking minutes between two different campuses (symmetric).</summary>
@@ -108,16 +108,55 @@ public static class CampusData
             };
 
     /// <summary>
-    ///     Resolves the hallway time for a campus, falling back to the supplied
-    ///     <paramref name="fallback" /> when the campus has no entry.
+    ///     Valid building codes per campus, used to reject room codes that are
+    ///     well-formed but reference a building that does not exist (e.g. MZ410).
+    ///     Only populated for campuses whose room codes carry a free-form building
+    ///     letter — currently Manufacture ("M" + letter). Campuses with no entry
+    ///     are left unrestricted (Arsenal / Anciennes Facultés have no per-room
+    ///     building letter; "R"/"PC" buildings are hardcoded in the parser).
     /// </summary>
-    public static int GetHallwayMinutes(string campus, int fallback)
-    {
-        return HallwayMinutesByCampus.TryGetValue(campus, out var perCampus)
-            ? perCampus
-            : fallback;
-    }
+    public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>>
+        KnownBuildingsByCampus =
+            new Dictionary<string, IReadOnlySet<string>>
+            {
+                [Manufacture] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "A", "B", "C", "D", "E", "F", "G", "H", "I", "Q", "S"
+                }
+            };
 
+    public static readonly IReadOnlyList<BuildingLocation> BuildingCoordinates =
+    [
+        // ---- Arsenal --------------------------------------------------------
+        new(Arsenal, "Rempart", 43.607685658799326, 1.4356103991682452),
+        new(Arsenal, "AR", 43.60672368097083, 1.4369848005507293),
+        new(Arsenal, "J", 43.60724107360581, 1.4357922856977081),
+
+        // ---- Anciennes Facultés --------------------------------------------
+        new(AnciennesFacultes, "PC", 43.60727493064508, 1.437935673762828),   // Puits Creusés
+
+        // ---- Manufacture des Tabacs ----------------------------------------
+        new(Manufacture, "MB", 43.60525180347148, 1.4317780653607657),
+        new(Manufacture, "MC", 43.60539613923364, 1.4311317407255109),
+        new(Manufacture, "ME", 43.605444567576384, 1.4319986770547304),
+        new(Manufacture, "MF", 43.60568196791839, 1.431288528087272),
+        new(Manufacture, "MS", 43.60543290298359, 1.4303907261321653),
+        new(Manufacture, "MA", 43.60556246405946, 1.4316132031511546),
+        new(Manufacture, "MD", 43.60508768243075, 1.4312795613558167),
+        new(Manufacture, "MG", 43.60494695416025, 1.4318529860492222),
+        new(Manufacture, "MH", 43.605478013942935, 1.4308148120949036),
+        new(Manufacture, "MI", 43.60521204990861, 1.4320320978374494),
+        new(Manufacture, "MQ", 43.60508181763171, 1.4322565650194234),
+    ];
+
+    /// <summary>
+    ///     Looks up a campus by its canonical name (see the constants above).
+    ///     This is the only behaviour on <see cref="CampusData" />: a pure index
+    ///     into <see cref="Campuses" />. All policy/computation (walk times,
+    ///     building validation, distances) lives in the feature classes that
+    ///     consume this data — <see cref="WalkTimeCalculator" />,
+    ///     <see cref="RoomCodeParser" /> and <see cref="GeoLocator" />.
+    /// </summary>
     public static Campus? FindByName(string name)
     {
         return Campuses.FirstOrDefault(c => c.Name == name);

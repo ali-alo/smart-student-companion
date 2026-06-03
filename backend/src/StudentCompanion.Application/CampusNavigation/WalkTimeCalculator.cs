@@ -77,8 +77,12 @@ public static class WalkTimeCalculator
                 StringComparison.OrdinalIgnoreCase);
             if (sameBuilding)
             {
-                var hallway = CampusData.GetHallwayMinutes(from.CampusName,
-                    options.HallwayMinutes);
+                // Per-campus hallway time, falling back to the generic default
+                // when the campus has no specific entry.
+                var hallway = CampusData.HallwayMinutesByCampus.TryGetValue(
+                    from.CampusName, out var perCampus)
+                    ? perCampus
+                    : options.HallwayMinutes;
                 return (hallway, "same-building", null);
             }
 
