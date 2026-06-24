@@ -16,6 +16,7 @@ import { useColors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
 import { formatTime, getRoundedDecimal } from "../../utils/time";
+import { useLocalSearchParams } from "expo-router";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const DAY_SHORT = ["MON", "TUE", "WED", "THU", "FRI"];
@@ -161,6 +162,10 @@ export default function ScheduleScreen() {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
+  const params = useLocalSearchParams<{
+    selectedStartTime?: string;
+  }>();
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [mode, setMode] = useState<"day" | "week">("day");
   const [selectedDay, setSelectedDay] = useState(getTodayName());
@@ -192,6 +197,33 @@ export default function ScheduleScreen() {
   const dayEvents = useMemo(() => {
     return weekEvents.filter((event) => getEventDay(event) === selectedDay);
   }, [weekEvents, selectedDay]);
+
+  useEffect(() => {
+    if (!params.selectedStartTime || events.length === 0) return;
+
+    const selected = events.find(
+      (event) => event.startTime === params.selectedStartTime
+    );
+
+    if (!selected) return;
+
+    const selectedDate = new Date(selected.startTime);
+
+    if (!Number.isNaN(selectedDate.getTime())) {
+      const currentMonday = startOfWeek(new Date());
+      const selectedMonday = startOfWeek(selectedDate);
+
+      const diffDays =
+        (selectedMonday.getTime() - currentMonday.getTime()) /
+        (1000 * 60 * 60 * 24);
+
+      setWeekOffset(Math.round(diffDays / 7));
+      setSelectedDay(getEventDay(selected));
+    }
+
+    setMode("day");
+    setSelectedCourse(selected);
+  }, [params.selectedStartTime, events]);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -436,7 +468,7 @@ export default function ScheduleScreen() {
                                   courseColor?.border || "#22C55E",
                               },
                               selectedCourse === event &&
-                                styles.weekEventSelected,
+                              styles.weekEventSelected,
                             ]}
                             onPress={() => setSelectedCourse(event)}
                           >

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,18 +12,20 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
+import DashboardAlertCard, {
+  DashboardAlert,
+} from "../../components/DashboardAlertCard";
 import { useNotificationsContext } from "../../contexts/NotificationsContext";
 import { getEvents, syncTimetable } from "../../services/api";
-import { rescheduleIfEnabled } from "./settings";
-import { scheduleAllTimeToLeaveReminders, scheduleAllExamReminders } from "../../services/notificationService";
+import {
+  scheduleAllExamReminders,
+  scheduleAllTimeToLeaveReminders,
+} from "../../services/notificationService";
 import { useColors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
 import { formatTime } from "../../utils/time";
-import DashboardAlertCard, {
-  DashboardAlert,
-} from "../../components/DashboardAlertCard";
-import { router } from "expo-router";
+import { rescheduleIfEnabled } from "./settings";
 
 function getCourseName(event?: EventItem) {
   return event?.course || "No class found";
@@ -52,13 +55,19 @@ function getRemainingText(event?: EventItem) {
   const end = new Date(event.endTime);
 
   if (now < start) {
-    const mins = Math.max(Math.round((start.getTime() - now.getTime()) / 60000), 0);
+    const mins = Math.max(
+      Math.round((start.getTime() - now.getTime()) / 60000),
+      0
+    );
     if (mins < 60) return `Starts in ${mins} mins`;
     return `Starts in ${Math.round(mins / 60)} hrs`;
   }
 
   if (now >= start && now <= end) {
-    const mins = Math.max(Math.round((end.getTime() - now.getTime()) / 60000), 0);
+    const mins = Math.max(
+      Math.round((end.getTime() - now.getTime()) / 60000),
+      0
+    );
     if (mins < 60) return `${mins} mins`;
     return `${Math.floor(mins / 60)}h ${mins % 60}m`;
   }
@@ -128,7 +137,9 @@ function getDashboardAlert(params: {
       return {
         icon: "walk-outline",
         title: "Time to head out!",
-        message: `${getCourseName(nextUp)} starts in ${diffMinutes} min · ${getRoom(nextUp)}`,
+        message: `${getCourseName(nextUp)} starts in ${diffMinutes} min · ${getRoom(
+          nextUp
+        )}`,
         color: blueColor,
       };
     }
@@ -147,7 +158,9 @@ function getDashboardAlert(params: {
     return {
       icon: "notifications-outline",
       title: "New timetable updates",
-      message: `You have ${unreadCount} unread notification${unreadCount > 1 ? "s" : ""}.`,
+      message: `You have ${unreadCount} unread notification${
+        unreadCount > 1 ? "s" : ""
+      }.`,
       color: blueColor,
     };
   }
@@ -164,6 +177,15 @@ export default function HomeScreen() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
   const { unreadCount } = useNotificationsContext();
+
+  function openSchedule(event?: EventItem) {
+    router.push({
+      pathname: "/(tabs)/schedule",
+      params: {
+        selectedStartTime: event?.startTime || "",
+      },
+    });
+  }
 
   async function load() {
     try {
@@ -260,14 +282,21 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.screen}>
       <AppHeader />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {dashboardAlert && <DashboardAlertCard alert={dashboardAlert} />}
 
         <Text style={styles.sectionLabel}>CURRENT CLASS</Text>
 
-        <View style={styles.currentCard}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.currentCard}
+          onPress={() => openSchedule(displayCurrent)}
+        >
           <View style={styles.currentTop}>
             <Text numberOfLines={2} style={styles.currentTitle}>
               {getCourseName(displayCurrent)}
@@ -294,20 +323,28 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: getProgress(displayCurrent) }]} />
+            <View
+              style={[styles.progressFill, { width: getProgress(displayCurrent) }]}
+            />
           </View>
 
           <TouchableOpacity style={styles.syncButton} onPress={handleSync}>
-            <Text style={styles.syncText}>{syncing ? "Syncing..." : "Sync ADE"}</Text>
+            <Text style={styles.syncText}>
+              {syncing ? "Syncing..." : "Sync ADE"}
+            </Text>
           </TouchableOpacity>
-        </View>
+        </TouchableOpacity>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionLabel}>NEXT UP</Text>
         </View>
 
         {nextUp ? (
-          <View style={styles.nextCard}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.nextCard}
+            onPress={() => openSchedule(nextUp)}
+          >
             <View style={styles.nextIcon}>
               <Ionicons name="school-outline" size={22} color={colors.text} />
             </View>
@@ -320,7 +357,7 @@ export default function HomeScreen() {
             </View>
 
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-          </View>
+          </TouchableOpacity>
         ) : (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>No upcoming class found.</Text>
@@ -346,6 +383,8 @@ export default function HomeScreen() {
                 styles.agendaCard,
                 currentClass === item && styles.agendaCardActive,
               ]}
+              activeOpacity={0.85}
+              onPress={() => openSchedule(item)}
             >
               <View
                 style={[
@@ -360,9 +399,7 @@ export default function HomeScreen() {
                     {getCourseName(item)}
                   </Text>
 
-                  {currentClass === item && (
-                    <Text style={styles.nowPill}>NOW</Text>
-                  )}
+                  {currentClass === item && <Text style={styles.nowPill}>NOW</Text>}
                 </View>
 
                 <Text style={styles.agendaMeta}>
@@ -379,7 +416,11 @@ export default function HomeScreen() {
         </View>
 
         {upcomingExam ? (
-          <View style={styles.examCard}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.examCard}
+            onPress={() => openSchedule(upcomingExam)}
+          >
             <View style={styles.examIcon}>
               <Text style={styles.examMark}>!</Text>
             </View>
@@ -392,7 +433,7 @@ export default function HomeScreen() {
             </View>
 
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-          </View>
+          </TouchableOpacity>
         ) : (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>No upcoming exam found.</Text>
@@ -410,8 +451,12 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     content: { paddingBottom: 130 },
     error: { color: colors.red, fontWeight: "800", marginTop: 10 },
     sectionLabel: {
-      fontSize: 12, fontWeight: "900", color: colors.muted,
-      marginTop: 22, marginBottom: 10, letterSpacing: 0.5,
+      fontSize: 12,
+      fontWeight: "900",
+      color: colors.muted,
+      marginTop: 22,
+      marginBottom: 10,
+      letterSpacing: 0.5,
     },
     currentCard: {
       backgroundColor: colors.primary,
@@ -422,69 +467,147 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       shadowRadius: 16,
       shadowOffset: { width: 0, height: 8 },
     },
-    currentTop: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
-    currentTitle: { flex: 1, color: "#FFFFFF", fontSize: 24, fontWeight: "900", lineHeight: 30 },
+    currentTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    currentTitle: {
+      flex: 1,
+      color: "#FFFFFF",
+      fontSize: 24,
+      fontWeight: "900",
+      lineHeight: 30,
+    },
     livePill: {
-      backgroundColor: "#1D4ED8", paddingHorizontal: 10, paddingVertical: 6,
-      borderRadius: radius.full, height: 30,
+      backgroundColor: "#1D4ED8",
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: radius.full,
+      height: 30,
     },
     liveText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
     currentMeta: { color: "#94A3B8", marginTop: 10, fontSize: 15, lineHeight: 22 },
-    remainingLabel: { color: "#94A3B8", fontSize: 11, fontWeight: "900", marginTop: 16 },
-    timeRow: { marginTop: 6, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    remainingLabel: {
+      color: "#94A3B8",
+      fontSize: 11,
+      fontWeight: "900",
+      marginTop: 16,
+    },
+    timeRow: {
+      marginTop: 6,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
     bigTime: { color: "#BFD3FF", fontSize: 30, fontWeight: "900" },
     progressBar: {
-      height: 5, borderRadius: radius.full, backgroundColor: "#334155",
-      overflow: "hidden", marginTop: 12,
+      height: 5,
+      borderRadius: radius.full,
+      backgroundColor: "#334155",
+      overflow: "hidden",
+      marginTop: 12,
     },
     progressFill: { height: "100%", backgroundColor: colors.blue },
     syncButton: {
-      backgroundColor: colors.blue, borderRadius: radius.md,
-      paddingVertical: 13, alignItems: "center", marginTop: 12,
+      backgroundColor: colors.blue,
+      borderRadius: radius.md,
+      paddingVertical: 13,
+      alignItems: "center",
+      marginTop: 12,
     },
     syncText: { color: "#FFFFFF", fontWeight: "900", fontSize: 15 },
-    sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    seeAll: { color: colors.blue, fontWeight: "900", fontSize: 12, marginTop: 22 },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    seeAll: {
+      color: colors.blue,
+      fontWeight: "900",
+      fontSize: 12,
+      marginTop: 22,
+    },
     nextCard: {
-      backgroundColor: colors.card, borderRadius: radius.lg, padding: 16,
-      borderWidth: 1, borderColor: colors.border,
-      flexDirection: "row", alignItems: "center", gap: 14,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
     },
     nextIcon: {
-      width: 48, height: 48, borderRadius: radius.md,
-      backgroundColor: colors.bg, alignItems: "center", justifyContent: "center",
+      width: 48,
+      height: 48,
+      borderRadius: radius.md,
+      backgroundColor: colors.bg,
+      alignItems: "center",
+      justifyContent: "center",
     },
     nextTitle: { color: colors.text, fontSize: 17, fontWeight: "900" },
     nextMeta: { color: colors.muted, marginTop: 4, fontSize: 14 },
     agendaCard: {
-      backgroundColor: colors.card, borderRadius: radius.lg, padding: 16,
-      borderWidth: 1, borderColor: colors.border,
-      flexDirection: "row", gap: 14, marginBottom: 12,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
+      gap: 14,
+      marginBottom: 12,
     },
     agendaCardActive: { borderColor: colors.blue },
-    agendaStripe: { width: 4, borderRadius: radius.full, backgroundColor: colors.border },
+    agendaStripe: {
+      width: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.border,
+    },
     agendaStripeActive: { backgroundColor: colors.blue },
-    agendaTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+    agendaTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+    },
     agendaTitle: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "900" },
     agendaMeta: { color: colors.muted, marginTop: 5, fontSize: 13 },
     nowPill: {
-      backgroundColor: "#DBEAFE", color: colors.blue, fontSize: 11,
-      fontWeight: "900", paddingHorizontal: 8, paddingVertical: 3,
-      borderRadius: 6, overflow: "hidden",
+      backgroundColor: "#DBEAFE",
+      color: colors.blue,
+      fontSize: 11,
+      fontWeight: "900",
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 6,
+      overflow: "hidden",
     },
     emptyCard: {
-      backgroundColor: colors.card, borderRadius: radius.lg, padding: 16,
-      borderWidth: 1, borderColor: colors.border,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     emptyText: { color: colors.muted, fontWeight: "700" },
     examCard: {
-      backgroundColor: colors.card, borderRadius: radius.lg, padding: 16,
-      borderWidth: 1, borderColor: colors.redSoft,
-      flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 12,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.redSoft,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginBottom: 12,
     },
     examIcon: {
-      width: 44, height: 44, borderRadius: radius.md,
-      backgroundColor: colors.redSoft, alignItems: "center", justifyContent: "center",
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.redSoft,
+      alignItems: "center",
+      justifyContent: "center",
     },
     examMark: { color: "#EF4444", fontSize: 24, fontWeight: "900" },
     examTitle: { color: colors.text, fontSize: 16, fontWeight: "900" },
