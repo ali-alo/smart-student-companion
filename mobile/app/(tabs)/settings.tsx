@@ -163,27 +163,6 @@ export default function SettingsScreen() {
           styles={styles}
         />
 
-        {timeToLeaveEnabled && (
-          <View style={styles.settingCard}>
-            <View style={styles.settingIcon}>
-              <Ionicons name="home-outline" size={22} color={colors.blue} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.settingTitle}>Starting location</Text>
-              <Text style={styles.settingSubtitle}>
-                Room code you depart from (e.g. MF211, AR354)
-              </Text>
-              <TextInput
-                value={homeRoom}
-                onChangeText={handleHomeRoomChange}
-                placeholder="e.g. MF211"
-                autoCapitalize="characters"
-                placeholderTextColor={colors.muted}
-                style={styles.roomInput}
-              />
-            </View>
-          </View>
-        )}
 
         <SettingRow
           icon="school-outline"
@@ -203,40 +182,6 @@ export default function SettingsScreen() {
             colors={colors}
           />
         )}
-
-        <SettingRow
-          icon="cloud-offline-outline"
-          title="Offline cache"
-          subtitle="Keep latest timetable on device"
-          value={offlineCache}
-          onToggle={setOfflineCache}
-          colors={colors}
-          styles={styles}
-        />
-
-        <SettingRow
-          icon="sync-outline"
-          title="ADE sync"
-          subtitle="Manual synchronization for prototype"
-          value={adeSync}
-          onToggle={setAdeSync}
-          colors={colors}
-          styles={styles}
-        />
-
-        <Text style={styles.sectionTitle}>Account</Text>
-
-        <TouchableOpacity style={styles.linkCard}>
-          <Ionicons name="help-circle-outline" size={22} color={colors.blue} />
-          <Text style={styles.linkText}>Help and documentation</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.linkCard}>
-          <Ionicons name="information-circle-outline" size={22} color={colors.blue} />
-          <Text style={styles.linkText}>About Smart Timetable</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.logoutButton}

@@ -296,8 +296,8 @@ export default function MapScreen() {
                 sameBuilding
                   ? `Walk inside the same building to room ${toLocation?.rawCode || to}.`
                   : toMap
-                  ? `Find room ${toLocation?.rawCode || to} on this floor map.`
-                  : `Missing map for building ${toLocation?.building || "-"} floor ${toLocation?.floor ?? "-"}.`
+                    ? `Find room ${toLocation?.rawCode || to} on this floor map.`
+                    : `Missing map for building ${toLocation?.building || "-"} floor ${toLocation?.floor ?? "-"}.`
               }
               colors={colors}
               styles={styles}
@@ -357,9 +357,27 @@ function CampusOverviewStep({
 
         {routeMarkers && (
           <>
-            <DynamicRoute start={routeMarkers.start} goal={routeMarkers.goal} colors={colors} />
-            <OverviewPin marker={routeMarkers.start} label="S" type="start" colors={colors} />
-            <OverviewPin marker={routeMarkers.goal} label="G" type="goal" colors={colors} />
+            <DynamicRoute
+              start={routeMarkers.start}
+              goal={routeMarkers.goal}
+              colors={colors}
+            />
+
+            <OverviewPin
+              marker={routeMarkers.start}
+              label="S"
+              type="start"
+              colors={colors}
+              styles={styles}
+            />
+
+            <OverviewPin
+              marker={routeMarkers.goal}
+              label="G"
+              type="goal"
+              colors={colors}
+              styles={styles}
+            />
           </>
         )}
       </View>
